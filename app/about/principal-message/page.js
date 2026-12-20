@@ -33,10 +33,18 @@ export default async function PrincipalMessagePage() {
                 </div>
                 <div className="panel-body text-center">
                   <span
-                    className="quote-avatar mx-auto mb-3"
-                    style={{ width: 120, height: 120, flex: '0 0 120px', fontSize: '2.6rem' }}
+                    className="quote-avatar principal-portrait mx-auto mb-3"
+                    role={page.photo ? 'img' : undefined}
+                    aria-label={page.photo ? 'Photograph of the Principal' : undefined}
+                    style={{
+                      width: 150,
+                      height: 150,
+                      flex: '0 0 150px',
+                      fontSize: '2.6rem',
+                      backgroundImage: page.photo ? `url(${page.photo})` : undefined,
+                    }}
                   >
-                    <i className="bi bi-person-fill" aria-hidden="true" />
+                    {!page.photo && <i className="bi bi-person-fill" aria-hidden="true" />}
                   </span>
                   <h3 className="h5 fw-bold mb-1">Principal</h3>
                   <span className="eyebrow">Km. Mayawati Government Girls Polytechnic, Badalpur</span>

@@ -4637,6 +4637,13 @@ a {
   border: 2px solid var(--gold-400);
 }
 
+.principal-portrait {
+  background-size: cover;
+  background-position: center top;
+  border-width: 3px;
+  box-shadow: 0 10px 28px rgba(4, 16, 31, 0.18);
+}
+
 .quote-name {
   font-weight: 700;
   color: var(--navy-800);
