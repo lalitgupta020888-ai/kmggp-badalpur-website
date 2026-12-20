@@ -30,8 +30,8 @@ export default function PrincipalCard({ principal = {} }) {
                 src={photo}
                 alt={name || 'Principal'}
                 fill
-                sizes="96px"
-                style={{ objectFit: 'cover' }}
+                sizes="112px"
+                style={{ objectFit: 'cover', objectPosition: 'top center' }}
               />
             ) : (
               <i className="bi bi-person-fill" aria-hidden="true" />
