@@ -19,13 +19,17 @@ const body = Inter({
   display: 'swap',
 });
 
+const googleCodes = (process.env.GOOGLE_SITE_VERIFICATION || '')
+  .split(',')
+  .map((code) => code.trim())
+  .filter(Boolean);
+
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   // Google Search Console's "HTML tag" check reads this. Set the code it gives
-  // as GOOGLE_SITE_VERIFICATION in Vercel; without it no tag is emitted.
-  ...(process.env.GOOGLE_SITE_VERIFICATION
-    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
-    : {}),
+  // as GOOGLE_SITE_VERIFICATION in Vercel — several codes (one per Search
+  // Console property) separated by commas; each becomes its own tag.
+  ...(googleCodes.length ? { verification: { google: googleCodes } } : {}),
   title: {
     default: 'Km. Mayawati Government Girls Polytechnic, Badalpur',
     template: '%s | Km. Mayawati Government Girls Polytechnic, Badalpur',
