@@ -38,6 +38,7 @@ export default function WelcomePopup({ popup, galleryAlbum }) {
   // Opened from an effect rather than initial state, so the server-rendered
   // markup and the first client render agree before anything appears.
   const [open, setOpen] = useState(false);
+  const [slide, setSlide] = useState(0);
   const dialogRef = useRef(null);
 
   const enabled = Boolean(popup?.enabled);
@@ -53,6 +54,10 @@ export default function WelcomePopup({ popup, galleryAlbum }) {
       if (event.key === 'Escape') {
         setOpen(false);
         markSeen(popup, browserStorage());
+      } else if (event.key === 'ArrowRight') {
+        setSlide((n) => n + 1);
+      } else if (event.key === 'ArrowLeft') {
+        setSlide((n) => n - 1);
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -102,7 +107,11 @@ export default function WelcomePopup({ popup, galleryAlbum }) {
 
   /* --------------------------- Notice and poster -------------------------- */
 
-  const hasImage = popup.kind === 'Image' && popup.image;
+  const images = popup.kind === 'Image' ? [popup.image, popup.image2].filter(Boolean) : [];
+  const hasImage = images.length > 0;
+  // `slide` runs free in both directions; wrap it onto the posters there are.
+  const current = hasImage ? ((slide % images.length) + images.length) % images.length : 0;
+  const external = /^https?:\/\//i.test(popup.buttonHref || '');
   if (!open) return null;
   if (!hasImage && !popup.title && !popup.message) return null;
 
@@ -117,7 +126,9 @@ export default function WelcomePopup({ popup, galleryAlbum }) {
       onClick={close}
     >
       {/* Clicks inside the card must not reach the backdrop's close handler */}
-      <div className="welcome-pop-card" onClick={(event) => event.stopPropagation()}>
+      <div
+        className={`welcome-pop-card${images.length > 1 ? ' welcome-pop-card-wide' : ''}`}
+        onClick={(event) => event.stopPropagation()}>
         <button type="button" className="welcome-pop-close" onClick={close} autoFocus>
           <i className="bi bi-x-lg" aria-hidden="true" />
           <span className="visually-hidden">Close</span>
@@ -128,7 +139,43 @@ export default function WelcomePopup({ popup, galleryAlbum }) {
             {/* A plain img: the poster is admin-uploaded at an unknown size and
                 is shown once, so the optimiser earns nothing here. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={popup.image} alt={popup.title || 'Announcement'} />
+            <img
+              key={images[current]}
+              src={images[current]}
+              alt={`${popup.title || 'Announcement'}${images.length > 1 ? ` — poster ${current + 1} of ${images.length}` : ''}`}
+            />
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="welcome-pop-nav welcome-pop-prev"
+                  onClick={() => setSlide((n) => n - 1)}
+                >
+                  <i className="bi bi-chevron-left" aria-hidden="true" />
+                  <span className="visually-hidden">Previous poster</span>
+                </button>
+                <button
+                  type="button"
+                  className="welcome-pop-nav welcome-pop-next"
+                  onClick={() => setSlide((n) => n + 1)}
+                >
+                  <i className="bi bi-chevron-right" aria-hidden="true" />
+                  <span className="visually-hidden">Next poster</span>
+                </button>
+                <div className="welcome-pop-dots">
+                  {images.map((src, index) => (
+                    <button
+                      key={src}
+                      type="button"
+                      className={index === current ? 'is-active' : undefined}
+                      aria-label={`Poster ${index + 1}`}
+                      aria-current={index === current ? 'true' : undefined}
+                      onClick={() => setSlide(index)}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -156,7 +203,12 @@ export default function WelcomePopup({ popup, galleryAlbum }) {
 
           <div className="welcome-pop-actions">
             {popup.buttonLabel && popup.buttonHref && (
-              <Link href={popup.buttonHref} className="btn-gold" onClick={close}>
+              <Link
+                href={popup.buttonHref}
+                className="btn-gold"
+                onClick={close}
+                {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
                 <i className={`bi ${popup.buttonIcon || 'bi-arrow-right'}`} aria-hidden="true" />
                 {popup.buttonLabel}
               </Link>

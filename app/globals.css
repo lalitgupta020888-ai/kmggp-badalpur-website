@@ -6340,15 +6340,72 @@ a {
   background: var(--navy-800);
 }
 
+.welcome-pop-card-wide {
+  width: min(960px, 100%);
+}
+
 .welcome-pop-figure {
+  position: relative;
   background: var(--mist);
   line-height: 0;
+}
+
+.welcome-pop-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(4, 16, 31, 0.55);
+  color: var(--white);
+  font-size: 1.1rem;
+  transition: background 0.18s var(--ease);
+}
+
+.welcome-pop-nav:hover {
+  background: var(--navy-800);
+}
+
+.welcome-pop-prev {
+  left: 10px;
+}
+
+.welcome-pop-next {
+  right: 10px;
+}
+
+.welcome-pop-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.welcome-pop-dots button {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: rgba(4, 16, 31, 0.45);
+}
+
+.welcome-pop-dots button.is-active {
+  background: var(--white);
 }
 
 .welcome-pop-figure img {
   width: 100%;
   height: auto;
-  max-height: 62vh;
+  max-height: 68vh;
   object-fit: contain;
 }
 
