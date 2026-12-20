@@ -56,10 +56,12 @@ export default async function FacultyPage({ params }) {
                   <h3 className="h5 fw-bold mb-1">{member.name}</h3>
                   <span className="eyebrow">{member.designation}</span>
                   <div className="gold-rule-thin my-3" />
-                  <p className="small mb-1">
-                    <i className="bi bi-mortarboard-fill text-gold me-2" aria-hidden="true" />
-                    {member.qualification}
-                  </p>
+                  {member.qualification && (
+                    <p className="small mb-1">
+                      <i className="bi bi-mortarboard-fill text-gold me-2" aria-hidden="true" />
+                      {member.qualification}
+                    </p>
+                  )}
                   {member.experience && (
                     <p className="small mb-0">
                       <i className="bi bi-clock-history text-gold me-2" aria-hidden="true" />
@@ -99,7 +101,7 @@ export default async function FacultyPage({ params }) {
                       {member.name}
                     </td>
                     <td>{member.designation}</td>
-                    <td>{member.qualification}</td>
+                    <td>{member.qualification || '—'}</td>
                     <td>{member.experience || '—'}</td>
                   </tr>
                 ))}
