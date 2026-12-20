@@ -4,6 +4,18 @@ import { notFound } from 'next/navigation';
 import PageHeader from '@/components/PageHeader';
 import SectionHead from '@/components/SectionHead';
 import { getSections } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
+
+export async function generateMetadata({ params }) {
+  const { branch } = await params;
+  const { timetable } = await getSections(['timetable']);
+  const entry = timetable.find((item) => item.slug === branch);
+  if (!entry) return {};
+  return pageMeta(`/academic/time-table/${branch}`, {
+    title: `${entry.name} Time-Table`,
+    description: `Semester-wise class time-table for ${entry.name} at Km. Mayawati Government Girls Polytechnic, Badalpur.`,
+  });
+}
 
 export default async function BranchTimeTable({ params }) {
   const { branch } = await params;

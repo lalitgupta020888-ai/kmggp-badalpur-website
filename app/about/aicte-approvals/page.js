@@ -5,6 +5,9 @@ import PageHeader from '@/components/PageHeader';
 import SectionHead from '@/components/SectionHead';
 import { getProgrammeTotals } from '@/lib/server/programmes';
 import { getSection } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/about/aicte-approvals');
 
 
 export default async function AicteApprovalsPage() {

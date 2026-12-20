@@ -1,6 +1,9 @@
 import React from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { getSection } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/placements/tnp-department');
 
 const OBJECTIVES = [
   'Invite reputed companies for on-campus and off-campus recruitment drives.',

@@ -3,6 +3,9 @@ import { Container, Row, Col } from 'react-bootstrap';
 import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import { getSection } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/admission/fee');
 
 
 

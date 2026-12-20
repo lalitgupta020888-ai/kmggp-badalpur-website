@@ -4,6 +4,8 @@ import { Container, Row, Col } from 'react-bootstrap';
 import Link from 'next/link';
 import Image from 'next/image';
 import { getHomeContent } from '@/lib/server/content';
+import { organisationJsonLd } from '@/lib/seo';
+import { SITE_URL } from '@/lib/site-url';
 import { getSections } from '@/lib/server/sections';
 import { getPortalFeed } from '@/lib/server/portals';
 import HeroSlider from '@/components/HeroSlider';
@@ -18,6 +20,15 @@ import GalleryMapBand from '@/components/GalleryMapBand';
 
 
 
+
+// The root layout's title, description and Open Graph card are the home
+// page's; only the canonical address is set here.
+export const metadata = {
+  alternates: { canonical: '/' },
+};
+
+// Escaped so a "<" in any value can never close the script element early.
+const JSON_LD = JSON.stringify(organisationJsonLd(SITE_URL)).replace(/</g, '\\u003c');
 
 export default async function Home() {
   // Every block on this page is admin-owned content, so the page reads it all
@@ -55,6 +66,7 @@ export default async function Home() {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
       {/* The banner's headings change with each slide, so the page's one
           fixed heading is given to screen readers here. */}
       <h1 className="visually-hidden">

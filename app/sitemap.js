@@ -1,5 +1,7 @@
 import { SITE_URL } from '@/lib/site-url';
-import { getDepartments } from '@/lib/server/departments';
+import { getDepartments, deptNav } from '@/lib/server/departments';
+import { getSections } from '@/lib/server/sections';
+import { getAlbums } from '@/lib/server/content';
 
 /** The public pages, as the folders under app/ lay them out. */
 const PAGES = [
@@ -52,11 +54,14 @@ const PAGES = [
   '/accessibility',
 ];
 
-const DEPARTMENT_PAGES = ['', '/faculty', '/labs', '/achievements'];
-
 export default async function sitemap() {
   const now = new Date();
-  const departments = await getDepartments().catch(() => []);
+  // A failed read leaves that group out rather than failing the whole sitemap.
+  const [departments, sections, albums] = await Promise.all([
+    getDepartments().catch(() => []),
+    getSections(['syllabus', 'timetable']).catch(() => ({})),
+    getAlbums().catch(() => []),
+  ]);
 
   const entries = PAGES.map((path) => ({
     url: `${SITE_URL}${path}`,
@@ -65,16 +70,28 @@ export default async function sitemap() {
     priority: path === '' ? 1 : 0.7,
   }));
 
-  for (const { slug } of departments) {
-    if (!slug) continue;
-    for (const sub of DEPARTMENT_PAGES) {
+  // The department's own sidebar says which of its pages exist — a staff
+  // listing has only a directory, and its other paths are 404s.
+  for (const department of departments) {
+    if (!department.slug) continue;
+    for (const { path } of deptNav(department)) {
       entries.push({
-        url: `${SITE_URL}/department/${slug}${sub}`,
+        url: `${SITE_URL}/department/${department.slug}${path}`,
         lastModified: now,
         changeFrequency: 'weekly',
         priority: 0.6,
       });
     }
+  }
+
+  const more = [
+    ...(sections.syllabus || []).map((entry) => `/academic/syllabus/${entry.slug}`),
+    ...(sections.timetable || []).map((entry) => `/academic/time-table/${entry.slug}`),
+    ...(albums || []).map((album) => `/gallery/${album.slug}`),
+  ];
+  for (const path of more) {
+    if (path.endsWith('/undefined') || path.endsWith('/')) continue;
+    entries.push({ url: `${SITE_URL}${path}`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 });
   }
 
   return entries;

@@ -4,6 +4,9 @@ import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import { getSection } from '@/lib/server/sections';
 import { paragraphs } from '@/lib/pages';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/about/principal-message');
 
 export default async function PrincipalMessagePage() {
   const page = await getSection('page-principal-message');

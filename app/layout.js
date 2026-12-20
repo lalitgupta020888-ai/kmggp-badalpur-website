@@ -3,6 +3,7 @@ import SiteFrame from '@/components/SiteFrame';
 import { getFeaturedVideoAlbum } from '@/lib/server/content';
 import { getSections } from '@/lib/server/sections';
 import { SITE_URL } from '@/lib/site-url';
+import { INSTITUTE, OPEN_GRAPH_BASE, SITE_DESCRIPTION, TITLE_TEMPLATE } from '@/lib/seo';
 import './globals.css';
 
 const display = Playfair_Display({
@@ -30,12 +31,29 @@ export const metadata = {
   // as GOOGLE_SITE_VERIFICATION in Vercel — several codes (one per Search
   // Console property) separated by commas; each becomes its own tag.
   ...(googleCodes.length ? { verification: { google: googleCodes } } : {}),
+  // The full name leads the home page; elsewhere the short form follows the
+  // page's own title, which keeps titles readable in search results.
   title: {
-    default: 'Km. Mayawati Government Girls Polytechnic, Badalpur',
-    template: '%s | Km. Mayawati Government Girls Polytechnic, Badalpur',
+    default: `${INSTITUTE} (KMGGP)`,
+    template: TITLE_TEMPLATE,
   },
-  description:
-    'Official website of Km. Mayawati Government Girls Polytechnic, Badalpur, Gautam Buddha Nagar — approved by AICTE, affiliated to BTEUP, empowering women through excellence in technical education.',
+  description: SITE_DESCRIPTION,
+  applicationName: 'KMGGP Badalpur',
+  keywords: [
+    'KMGGP Badalpur',
+    'Km. Mayawati Government Girls Polytechnic',
+    'Government Girls Polytechnic Badalpur',
+    'polytechnic Greater Noida',
+    'polytechnic Gautam Buddha Nagar',
+    'JEECUP',
+    'BTEUP diploma',
+  ],
+  openGraph: {
+    ...OPEN_GRAPH_BASE,
+    title: `${INSTITUTE} (KMGGP)`,
+    description: SITE_DESCRIPTION,
+    url: '/',
+  },
 };
 
 export default async function RootLayout({ children }) {

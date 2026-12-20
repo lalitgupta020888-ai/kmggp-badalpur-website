@@ -3,6 +3,9 @@ import { Container, Row, Col } from 'react-bootstrap';
 import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import { getProgrammeTotals } from '@/lib/server/programmes';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/admission/process');
 
 const JEECUP_PORTAL = 'https://jeecup.admissions.nic.in/';
 

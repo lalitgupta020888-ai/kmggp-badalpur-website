@@ -3,6 +3,9 @@ import { Row, Col } from 'react-bootstrap';
 import Link from 'next/link';
 import { JEECUP_PORTAL } from '@/lib/counselling';
 import { getProgrammeTotals } from '@/lib/server/programmes';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/counselling/eligibility');
 
 /**
  * The groupwise table follows the JEECUP group codes. Only Group A is offered at

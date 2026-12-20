@@ -4,6 +4,17 @@ import { notFound } from 'next/navigation';
 import { findDepartment } from '@/lib/server/departments';
 import { monogram } from '@/lib/leadership';
 import { getSection } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
+
+export async function generateMetadata({ params }) {
+  const { dept } = await params;
+  const department = await findDepartment(dept);
+  if (!department) return {};
+  return pageMeta(`/department/${dept}/faculty`, {
+    title: `Faculty — ${department.name}`,
+    description: `Faculty members of the ${department.name} department at KMGGP Badalpur, with qualifications and designations.`,
+  });
+}
 
 
 export default async function FacultyPage({ params }) {

@@ -1,4 +1,7 @@
 import { permanentRedirect } from 'next/navigation';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/igrs');
 
 /**
  * The IGRS landing page was removed — the portal now opens straight on the

@@ -1,6 +1,9 @@
 import React from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { getSection } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/placements/recruiters');
 
 const SECTORS = [
   { icon: 'bi-code-slash', title: 'IT & Software Services', text: 'Development, testing, technical support and IT operations roles.' },

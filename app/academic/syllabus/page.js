@@ -4,6 +4,9 @@ import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import SectionHead from '@/components/SectionHead';
 import { getSection } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/academic/syllabus');
 
 
 /** `href` unset means there is nothing to point at yet — see the render. */

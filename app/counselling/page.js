@@ -3,6 +3,9 @@ import { Row, Col } from 'react-bootstrap';
 import Link from 'next/link';
 import { JEECUP_PORTAL } from '@/lib/counselling';
 import { getSection } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/counselling');
 
 /**
  * The section landing page — the same seven entries as the sidebar, laid out as

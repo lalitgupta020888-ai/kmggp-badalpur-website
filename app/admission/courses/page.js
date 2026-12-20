@@ -4,6 +4,9 @@ import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import SectionHead from '@/components/SectionHead';
 import { getProgrammeTotals } from '@/lib/server/programmes';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/admission/courses');
 
 /**
  * Lateral entry admits the three engineering branches under JEECUP Group K,

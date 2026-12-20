@@ -4,12 +4,10 @@ import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import SectionHead from '@/components/SectionHead';
 import { getSection } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata = {
-  title: 'Screen Reader Access & Accessibility',
-  description:
-    'How blind and visually impaired visitors can use this website: compatible screen readers, keyboard access keys, display options, read-aloud, and our accessibility statement.',
-};
+export const metadata = pageMeta('/accessibility');
+
 
 /* Screen readers the site is built to work with — the set the Guidelines for
    Indian Government Websites ask every public site to list. */

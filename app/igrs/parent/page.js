@@ -2,6 +2,9 @@ import React from 'react';
 import IgrsShell from '@/components/igrs/IgrsShell';
 import GrievanceForm from '@/components/igrs/GrievanceForm';
 import { getSection } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/igrs/parent');
 
 export default async function ParentGrievancePage() {
   const options = await getSection('igrs-options');

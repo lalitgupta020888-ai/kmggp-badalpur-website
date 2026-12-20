@@ -7,12 +7,10 @@ import {
   getTickerNotices,
 } from '@/lib/server/content';
 import { getPortalFeed } from '@/lib/server/portals';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata = {
-  title: 'Notices & Orders',
-  description:
-    'Every notice, announcement and official order published by Km. Mayawati Government Girls Polytechnic, Badalpur — with live updates from BTEUP, JEECUP, the UP and National scholarship portals and AICTE.',
-};
+export const metadata = pageMeta('/notices');
+
 
 export default async function NoticesPage() {
   const [notices, orders, categories, ticker, portal] = await Promise.all([

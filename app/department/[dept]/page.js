@@ -4,6 +4,17 @@ import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { findDepartment } from '@/lib/server/departments';
 import { getSection } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
+
+export async function generateMetadata({ params }) {
+  const { dept } = await params;
+  const department = await findDepartment(dept);
+  if (!department) return {};
+  return pageMeta(`/department/${dept}`, {
+    title: `${department.name}`,
+    description: `${department.name} at Km. Mayawati Government Girls Polytechnic, Badalpur: diploma programme, seats, duration, laboratories and faculty.`,
+  });
+}
 
 /**
  * The figure tiles are derived from the department rather than fixed, because

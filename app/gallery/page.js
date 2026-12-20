@@ -6,6 +6,9 @@ import PageHeader from '@/components/PageHeader';
 import SectionHead from '@/components/SectionHead';
 import { albumCover } from '@/lib/gallery';
 import { getAlbums, getGalleryImages } from '@/lib/server/content';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/gallery');
 
 export default async function GalleryPage() {
   const [albums, images] = await Promise.all([getAlbums(), getGalleryImages()]);

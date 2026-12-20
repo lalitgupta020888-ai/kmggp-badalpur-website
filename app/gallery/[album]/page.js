@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { pageMeta } from '@/lib/seo';
 
 import AlbumView from './AlbumView';
 import { getAlbum, getAlbums } from '@/lib/server/content';
@@ -8,7 +9,10 @@ export async function generateMetadata({ params }) {
   const album = await getAlbum(slug);
   if (!album) return { title: 'Album not found' };
 
-  return { title: album.title, description: album.description };
+  return pageMeta(`/gallery/${slug}`, {
+    title: album.title,
+    description: album.description || `Photos from ${album.title} at Km. Mayawati Government Girls Polytechnic, Badalpur.`,
+  });
 }
 
 export default async function AlbumPage({ params }) {

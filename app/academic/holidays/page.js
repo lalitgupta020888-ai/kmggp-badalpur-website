@@ -2,6 +2,9 @@ import React from 'react';
 import { Container } from 'react-bootstrap';
 import PageHeader from '@/components/PageHeader';
 import { getSection } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/academic/holidays');
 
 
 export default async function ListOfHolidays() {

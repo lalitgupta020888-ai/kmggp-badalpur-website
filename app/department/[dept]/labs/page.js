@@ -3,6 +3,17 @@ import { Row, Col } from 'react-bootstrap';
 import { notFound } from 'next/navigation';
 import { findDepartment } from '@/lib/server/departments';
 import { getSection } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
+
+export async function generateMetadata({ params }) {
+  const { dept } = await params;
+  const department = await findDepartment(dept);
+  if (!department) return {};
+  return pageMeta(`/department/${dept}/labs`, {
+    title: `Laboratories — ${department.name}`,
+    description: `Laboratories and equipment of the ${department.name} department at KMGGP Badalpur.`,
+  });
+}
 
 const FEATURES = [
   { icon: 'bi-pc-display', label: 'Modern equipment and workstations' },

@@ -1,11 +1,9 @@
 import EnquiryView from './EnquiryView';
 import { getSection } from '@/lib/server/sections';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata = {
-  title: 'Admission Enquiry',
-  description:
-    'Send an admission enquiry to Km. Mayawati Government Girls Polytechnic, Badalpur.',
-};
+export const metadata = pageMeta('/admission/enquiry');
+
 
 export default async function AdmissionEnquiryPage() {
   const { officeDays, officeTime } = await getSection('institute');
