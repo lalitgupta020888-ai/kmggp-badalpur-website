@@ -2,6 +2,7 @@ import { Playfair_Display, Inter } from 'next/font/google';
 import SiteFrame from '@/components/SiteFrame';
 import { getFeaturedVideoAlbum } from '@/lib/server/content';
 import { getSections } from '@/lib/server/sections';
+import { SITE_URL } from '@/lib/site-url';
 import './globals.css';
 
 const display = Playfair_Display({
@@ -19,6 +20,12 @@ const body = Inter({
 });
 
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
+  // Google Search Console's "HTML tag" check reads this. Set the code it gives
+  // as GOOGLE_SITE_VERIFICATION in Vercel; without it no tag is emitted.
+  ...(process.env.GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
+    : {}),
   title: {
     default: 'Km. Mayawati Government Girls Polytechnic, Badalpur',
     template: '%s | Km. Mayawati Government Girls Polytechnic, Badalpur',
