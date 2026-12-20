@@ -2277,10 +2277,6 @@ a {
     font-size: 1.32rem;
   }
 
-  .home-aside .principal-role {
-    font-size: 0.86rem;
-  }
-
   .home-aside .principal-quote {
     font-size: 1.02rem;
     line-height: 1.8;
@@ -2481,11 +2477,11 @@ a {
 .principal-photo {
   /* The same frame as the faculty and leadership portraits */
   position: relative;
-  width: 112px;
-  height: 112px;
+  width: 140px;
+  height: 140px;
   flex: 0 0 auto;
   margin-bottom: 14px;
-  border-radius: 18px;
+  border-radius: 20px;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -2509,12 +2505,16 @@ a {
 }
 
 .principal-role {
+  /* Set like the eyebrow under the name on the Principal's Message page */
   display: block;
-  font-size: 0.8rem;
-  color: var(--ink-faint);
-  line-height: 1.5;
-  margin-top: 3px;
-  max-width: 32ch;
+  font-family: var(--font-body), sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold-600);
+  line-height: 1.6;
+  margin-top: 6px;
 }
 
 /* The flourish is the card's own divider, so it sits tighter than the one
@@ -7156,6 +7156,12 @@ html[data-a11y-cursor] button {
 
 /* Rounded-square portrait on a navy plate, framed by a gold border with a
    thin white inner ring and a soft drop shadow. */
+.faculty-photo.faculty-photo-lg {
+  width: 140px;
+  height: 140px;
+  border-radius: 20px;
+}
+
 .faculty-photo {
   display: grid;
   place-items: center;

@@ -33,7 +33,7 @@ export default async function PrincipalMessagePage() {
                 </div>
                 <div className="panel-body text-center">
                   <span
-                    className="faculty-photo"
+                    className="faculty-photo faculty-photo-lg"
                     role={page.photo ? 'img' : undefined}
                     aria-label={page.photo ? 'Photograph of the Principal' : undefined}
                     style={{ backgroundImage: page.photo ? `url(${page.photo})` : undefined }}

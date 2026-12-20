@@ -30,7 +30,7 @@ export default function PrincipalCard({ principal = {} }) {
                 src={photo}
                 alt={name || 'Principal'}
                 fill
-                sizes="112px"
+                sizes="140px"
                 style={{ objectFit: 'cover', objectPosition: 'top center' }}
               />
             ) : (
