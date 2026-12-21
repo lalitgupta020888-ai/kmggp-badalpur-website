@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { checkCredentials, endSession, isAdminConfigured, startSession } from '@/lib/server/auth';
-import { checkAttempts, clearAttempts, recordFailure } from '@/lib/server/throttle';
+import { clear, clientIpFrom, take } from '@/lib/server/throttle';
 import {
   adminPasswordProblem,
   adminRecoveryEmail,
@@ -16,11 +16,9 @@ import {
 import { sendResetCode } from '@/lib/server/igrs-mail';
 import { mailEnabled } from '@/lib/server/mail';
 
-/** Best-effort client identity for throttling, behind Railway's proxy. */
+/** The visitor's IP, for rate limiting. */
 async function clientKey() {
-  const headerList = await headers();
-  const forwarded = headerList.get('x-forwarded-for');
-  return forwarded?.split(',')[0]?.trim() || headerList.get('x-real-ip') || 'unknown';
+  return clientIpFrom(await headers());
 }
 
 export async function signIn(_previousState, formData) {
@@ -31,8 +29,11 @@ export async function signIn(_previousState, formData) {
     return { error: 'Enter both your admin ID and password.' };
   }
 
-  const key = await clientKey();
-  const gate = checkAttempts(key);
+  const key = `admin-login:${await clientKey()}`;
+  // Counted before the slow password check, so a burst of parallel requests
+  // cannot all slip past the limit while scrypt runs. A successful sign-in
+  // clears it again below.
+  const gate = await take(key);
   if (!gate.allowed) {
     return {
       error: `Too many failed attempts. Try again in about ${gate.retryAfterMinutes} minute${
@@ -40,10 +41,6 @@ export async function signIn(_previousState, formData) {
       }.`,
     };
   }
-  // Count the attempt before the slow password check, so a burst of parallel
-  // requests cannot all slip past the limit while scrypt runs. A successful
-  // sign-in clears it again below.
-  recordFailure(key);
 
   let valid;
   try {
@@ -65,7 +62,7 @@ export async function signIn(_previousState, formData) {
     return { error: 'Incorrect admin ID or password.' };
   }
 
-  clearAttempts(key);
+  await clear(key);
   await startSession(username);
 
   // redirect() signals by throwing, so it must sit outside any try/catch.
@@ -89,10 +86,18 @@ export async function adminRecoveryHint() {
 
 /** Forgot password, step 1: mail a one-time code to the college inbox. */
 export async function requestAdminOtp() {
-  const key = `admin-otp:${await clientKey()}`;
-  const gate = checkAttempts(key);
-  if (!gate.allowed) return { ok: false, error: tooMany(gate.retryAfterMinutes) };
-  recordFailure(key);
+  const ip = await clientKey();
+  // One code a minute and five an hour per visitor.
+  const minute = await take(`otp-send:admin:${ip}`, { max: 1, windowMs: 60 * 1000 });
+  if (!minute.allowed) {
+    return {
+      ok: false,
+      waitSeconds: minute.retryAfterSeconds,
+      error: `Please wait ${minute.retryAfterSeconds} seconds before asking for another code.`,
+    };
+  }
+  const hour = await take(`otp-send-hour:admin:${ip}`, { max: 5, windowMs: 60 * 60 * 1000 });
+  if (!hour.allowed) return { ok: false, error: tooMany(hour.retryAfterMinutes) };
 
   if (!mailEnabled()) {
     return { ok: false, error: 'Email is not configured on the server, so a code cannot be sent.' };
@@ -109,7 +114,7 @@ export async function requestAdminOtp() {
     }
     const sent = await sendResetCode(adminRecoveryEmail(), result.code, 'admin');
     if (!sent) {
-      await withdrawAdminOtp().catch(() => {});
+      await withdrawAdminOtp(result.code).catch(() => {});
       return { ok: false, error: 'The code could not be emailed right now. Please try again.' };
     }
     return { ok: true, email: maskedAdminRecoveryEmail(), resendIn: 60 };
@@ -121,17 +126,15 @@ export async function requestAdminOtp() {
 
 /** Forgot password, step 2: code + new password. */
 export async function resetAdminPassword(code, nextPassword, confirm) {
-  const key = `admin-reset:${await clientKey()}`;
-  const gate = checkAttempts(key);
-  if (!gate.allowed) return { ok: false, error: tooMany(gate.retryAfterMinutes) };
-
   const problem = adminPasswordProblem(nextPassword, confirm);
   if (problem) return { ok: false, error: problem };
 
-  recordFailure(key);
+  const key = `otp-reset:admin:${await clientKey()}`;
+  const gate = await take(key);
+  if (!gate.allowed) return { ok: false, error: tooMany(gate.retryAfterMinutes) };
   try {
     const username = await resetAdminWithOtp(code, nextPassword);
-    clearAttempts(key);
+    await clear(key);
     await endSession();
     return { ok: true, username };
   } catch (error) {

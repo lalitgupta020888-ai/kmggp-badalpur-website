@@ -1,6 +1,6 @@
 'use server';
 
-import { clean, guardForm } from '@/lib/server/form-guard';
+import { clean, guardForm, receiptAllowed } from '@/lib/server/form-guard';
 import { institutionInbox, isEmail, nowIST, renderEmail, sendMail, siteUrl, submissionRef } from '@/lib/server/mail';
 
 const COURSES = {
@@ -73,7 +73,9 @@ export async function sendAdmissionEnquiry(data) {
     cta: { label: 'Read the admission process', href: `${siteUrl()}/admission/process` },
     footer: 'Admission to all diploma programmes is made through JEECUP counselling. This is an automated message; to add anything, reply to the institute office quoting your reference.',
   });
-  await sendMail({ to: email, subject: `Your admission enquiry ${ref} — KMGGP Badalpur`, ...toApplicant });
+  if (await receiptAllowed(email)) {
+    await sendMail({ to: email, subject: `Your admission enquiry ${ref} — KMGGP Badalpur`, ...toApplicant });
+  }
 
   return { ok: true, ref };
 }

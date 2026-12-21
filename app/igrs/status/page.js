@@ -64,7 +64,9 @@ function StatusLookup() {
     if (!target) return setLookup({ state: 'idle' });
     setLookup({ state: 'loading' });
     const result = await lookupGrievance(target).catch(() => ({ error: true }));
-    if (result.error) return setLookup({ state: 'error' });
+    if (result.error) {
+      return setLookup({ state: 'error', message: typeof result.error === 'string' ? result.error : '' });
+    }
     setLookup(result.grievance ? { state: 'found', g: result.grievance } : { state: 'missing' });
   };
 
@@ -120,7 +122,7 @@ function StatusLookup() {
 
             {lookup.state === 'error' && (
               <Alert variant="danger" role="alert" className="border-0 mt-4 small">
-                Could not check the status right now. Please try again in a moment.
+                {lookup.message || 'Could not check the status right now. Please try again in a moment.'}
               </Alert>
             )}
 

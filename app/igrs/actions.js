@@ -1,6 +1,6 @@
 'use server';
 
-import { guardForm } from '@/lib/server/form-guard';
+import { guardForm, lookupAllowed } from '@/lib/server/form-guard';
 import { createGrievance, findGrievancePublic } from '@/lib/server/igrs';
 import { notifyNewGrievance } from '@/lib/server/igrs-mail';
 
@@ -32,6 +32,10 @@ export async function submitGrievance(type, data) {
 
 /** Public: look up a grievance's status by reference number. */
 export async function lookupGrievance(refNumber) {
+  const gate = await lookupAllowed();
+  if (!gate.allowed) {
+    return { error: `Too many look-ups from your connection. Please try again in about ${gate.retryAfterMinutes} minutes.` };
+  }
   try {
     return { grievance: await findGrievancePublic(refNumber) };
   } catch (error) {

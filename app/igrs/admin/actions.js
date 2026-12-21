@@ -15,18 +15,13 @@ import {
   startIgrsSession,
   withdrawOtp,
 } from '@/lib/server/igrs-auth';
-import { checkAttempts, clearAttempts, recordFailure } from '@/lib/server/throttle';
+import { clear, clientIpFrom, take } from '@/lib/server/throttle';
 import { listAllGrievances, updateGrievanceStatus } from '@/lib/server/igrs';
 import { notifyGrievanceUpdate, sendResetCode } from '@/lib/server/igrs-mail';
 import { mailEnabled } from '@/lib/server/mail';
 
 async function clientIp() {
-  const headerList = await headers();
-  return (
-    headerList.get('x-real-ip') ||
-    headerList.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    'unknown'
-  );
+  return clientIpFrom(await headers());
 }
 
 const tooMany = (minutes) => `Too many attempts. Please try again in about ${minutes} minute${minutes === 1 ? '' : 's'}.`;
@@ -34,10 +29,9 @@ const tooMany = (minutes) => `Too many attempts. Please try again in about ${min
 /** Committee sign-in. User ID `admin`; see lib/server/igrs-auth.js. */
 export async function verifyIgrsLogin(username, password, remember = false) {
   const key = `igrs-login:${await clientIp()}`;
-  const gate = checkAttempts(key);
-  if (!gate.allowed) return { ok: false, error: tooMany(gate.retryAfterMinutes) };
   // Counted before the slow check so parallel requests can't outrun the limit.
-  recordFailure(key);
+  const gate = await take(key);
+  if (!gate.allowed) return { ok: false, error: tooMany(gate.retryAfterMinutes) };
 
   try {
     const result = await checkIgrsLogin(username, password);
@@ -45,7 +39,7 @@ export async function verifyIgrsLogin(username, password, remember = false) {
       return { ok: false, error: 'The committee login has not been set up yet. Please contact the website administrator.' };
     }
     if (!result.ok) return { ok: false, error: 'Incorrect user ID or password. Please try again.' };
-    clearAttempts(key);
+    await clear(key);
     await startIgrsSession(result.version, Boolean(remember));
     return { ok: true };
   } catch (error) {
@@ -70,10 +64,14 @@ export async function igrsRecoveryHint() {
 
 /** Forgot password, step 1: mail a one-time code to the college inbox. */
 export async function requestIgrsOtp() {
-  const key = `igrs-otp:${await clientIp()}`;
-  const gate = checkAttempts(key);
-  if (!gate.allowed) return { ok: false, error: tooMany(gate.retryAfterMinutes) };
-  recordFailure(key);
+  const ip = await clientIp();
+  // One code a minute and five an hour per visitor.
+  const minute = await take(`otp-send:igrs:${ip}`, { max: 1, windowMs: 60 * 1000 });
+  if (!minute.allowed) {
+    return { ok: false, waitSeconds: minute.retryAfterSeconds, error: `Please wait ${minute.retryAfterSeconds} seconds before asking for another code.` };
+  }
+  const hour = await take(`otp-send-hour:igrs:${ip}`, { max: 5, windowMs: 60 * 60 * 1000 });
+  if (!hour.allowed) return { ok: false, error: tooMany(hour.retryAfterMinutes) };
 
   if (!mailEnabled()) {
     return { ok: false, error: 'Email is not configured on the server, so a code cannot be sent.' };
@@ -86,7 +84,7 @@ export async function requestIgrsOtp() {
     }
     const sent = await sendResetCode(recoveryEmail(), result.code);
     if (!sent) {
-      await withdrawOtp().catch(() => {});
+      await withdrawOtp(result.code).catch(() => {});
       return { ok: false, error: 'The code could not be emailed right now. Please try again.' };
     }
     return { ok: true, email: maskedRecoveryEmail(), resendIn: 60 };
@@ -98,17 +96,15 @@ export async function requestIgrsOtp() {
 
 /** Forgot password, step 2: code + new password. */
 export async function resetIgrsPassword(code, nextPassword, confirm) {
-  const key = `igrs-reset:${await clientIp()}`;
-  const gate = checkAttempts(key);
-  if (!gate.allowed) return { ok: false, error: tooMany(gate.retryAfterMinutes) };
-
   const problem = passwordProblem(nextPassword, confirm);
   if (problem) return { ok: false, error: problem };
 
-  recordFailure(key);
+  const key = `otp-reset:igrs:${await clientIp()}`;
+  const gate = await take(key);
+  if (!gate.allowed) return { ok: false, error: tooMany(gate.retryAfterMinutes) };
   try {
     await resetWithOtp(code, nextPassword);
-    clearAttempts(key);
+    await clear(key);
     await endIgrsSession();
     return { ok: true };
   } catch (error) {

@@ -1,3 +1,4 @@
+import { lookupAllowed } from '@/lib/server/form-guard';
 import { findGrievancePublic } from '@/lib/server/igrs';
 import { letterRef, readLetter } from '@/lib/server/igrs-letters';
 
@@ -15,6 +16,13 @@ export async function GET(_request, { params }) {
   const { file } = await params;
   const ref = letterRef(file);
   if (!ref) return new Response('Not found', { status: 404 });
+
+  // Shares the status page's per-IP allowance, so letters cannot be used to
+  // guess reference numbers either.
+  const gate = await lookupAllowed();
+  if (!gate.allowed) {
+    return new Response('Too many requests', { status: 429, headers: { 'Retry-After': String(gate.retryAfterSeconds) } });
+  }
 
   try {
     const grievance = await findGrievancePublic(ref);
