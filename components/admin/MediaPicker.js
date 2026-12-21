@@ -29,6 +29,18 @@ const ACCEPT = {
  * photographs one dialog at a time would be the single most tedious thing in
  * the panel.
  */
+/** The media library for `kind`: `{ items }` or `{ error }`. Never throws. */
+async function fetchMedia(kind) {
+  try {
+    const response = await fetch(`/api/admin/media?kind=${encodeURIComponent(kind)}`);
+    if (!response.ok) throw new Error('Could not load the media library.');
+    const data = await response.json();
+    return { items: data.items || [] };
+  } catch (loadError) {
+    return { error: loadError.message || 'Could not load the media library.' };
+  }
+}
+
 export default function MediaPicker({ open, kind = 'image', multiple = false, onPick, onClose }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -40,27 +52,43 @@ export default function MediaPicker({ open, kind = 'image', multiple = false, on
 
   const chosenSet = useMemo(() => new Set(chosen), [chosen]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const response = await fetch(`/api/admin/media?kind=${encodeURIComponent(kind)}`);
-      if (!response.ok) throw new Error('Could not load the media library.');
-      const data = await response.json();
-      setItems(data.items || []);
-    } catch (loadError) {
-      setError(loadError.message);
-    } finally {
-      setLoading(false);
+  // Puts a finished fetch on screen.
+  const show = useCallback((result) => {
+    if (result.error) setError(result.error);
+    else {
+      setItems(result.items);
+      setError('');
     }
-  }, [kind]);
+    setLoading(false);
+  }, []);
 
-  useEffect(() => {
+  // Re-read the list (after an upload). Called from event handlers.
+  const load = useCallback(() => fetchMedia(kind).then(show), [kind, show]);
+
+  // Each opening (or change of kind) starts with nothing selected and a
+  // fresh load.
+  const view = open ? `open:${kind}` : 'closed';
+  const [lastView, setLastView] = useState('closed');
+  if (lastView !== view) {
+    setLastView(view);
     if (open) {
       setChosen([]);
-      load();
+      setError('');
+      setLoading(true);
     }
-  }, [open, load]);
+  }
+
+  useEffect(() => {
+    if (!open) return undefined;
+    let current = true;
+    fetchMedia(kind).then((result) => {
+      // A reply for a dialog that has since closed or switched kind is dropped.
+      if (current) show(result);
+    });
+    return () => {
+      current = false;
+    };
+  }, [open, kind, show]);
 
   const upload = async (fileList) => {
     const files = Array.from(fileList || []);
@@ -93,6 +121,7 @@ export default function MediaPicker({ open, kind = 'image', multiple = false, on
       onPick(multiple ? uploaded : uploaded[0]);
       onClose();
     } else {
+      setLoading(true);
       load();
     }
   };

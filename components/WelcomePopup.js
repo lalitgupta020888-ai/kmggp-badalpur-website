@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 
 import VideoModal from '@/components/VideoModal';
@@ -34,14 +34,24 @@ function browserStorage() {
   }
 }
 
+/** The "seen" mark only changes when this component writes it. */
+const noSubscription = () => () => {};
+
 export default function WelcomePopup({ popup, galleryAlbum }) {
-  // Opened from an effect rather than initial state, so the server-rendered
-  // markup and the first client render agree before anything appears.
-  const [open, setOpen] = useState(false);
+  // Read from the visitor's storage on the client; the server snapshot says
+  // "seen", so the server markup and the hydrating render agree (closed) and
+  // the popup appears right after, as before.
+  const seen = useSyncExternalStore(
+    noSubscription,
+    () => alreadySeen(popup, browserStorage()),
+    () => true,
+  );
+  const [closed, setClosed] = useState(false);
   const [slide, setSlide] = useState(0);
   const dialogRef = useRef(null);
 
   const enabled = Boolean(popup?.enabled);
+  const open = enabled && !seen && !closed;
   const isFilm = popup?.kind === 'Film' || popup?.kind === 'Gallery film';
 
   // The film form is a VideoModal, which traps focus itself.
@@ -52,7 +62,7 @@ export default function WelcomePopup({ popup, galleryAlbum }) {
     if (!open || isFilm) return undefined;
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
-        setOpen(false);
+        setClosed(true);
         markSeen(popup, browserStorage());
       } else if (event.key === 'ArrowRight') {
         setSlide((n) => n + 1);
@@ -64,14 +74,8 @@ export default function WelcomePopup({ popup, galleryAlbum }) {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, isFilm, popup]);
 
-  useEffect(() => {
-    if (!enabled) return;
-    if (alreadySeen(popup, browserStorage())) return;
-    setOpen(true);
-  }, [enabled, popup]);
-
   const close = () => {
-    setOpen(false);
+    setClosed(true);
     markSeen(popup, browserStorage());
   };
 

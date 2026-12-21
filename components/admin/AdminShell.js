@@ -82,9 +82,11 @@ export default function AdminShell({ username, children }) {
     : TITLES[titleKey] || ['Admin', ''];
 
   // A tap on a nav link on a phone should close the drawer behind it.
-  useEffect(() => {
+  const [navigatedTo, setNavigatedTo] = useState(pathname);
+  if (navigatedTo !== pathname) {
+    setNavigatedTo(pathname);
     setNavOpen(false);
-  }, [pathname]);
+  }
 
   const isActive = (item) =>
     item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);

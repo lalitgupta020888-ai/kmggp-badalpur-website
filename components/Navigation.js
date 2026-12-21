@@ -107,9 +107,15 @@ function useMenuBar(pathname) {
      button, or a link followed from somewhere else on the page. No lock here:
      the click that navigated already set one, and this also runs on the first
      render, where locking would deaden the bar for half a second on load. */
+  const [navigatedTo, setNavigatedTo] = useState(pathname);
+  if (navigatedTo !== pathname) {
+    // Adjusting state while rendering, as React recommends for "reset when a
+    // prop changes" — no extra render pass through an effect.
+    setNavigatedTo(pathname);
+    setOpenId(null);
+  }
   useEffect(() => {
     clearTimeout(timer.current);
-    setOpenId(null);
   }, [pathname]);
 
   return { openId, open, close, toggle, closeNow, closeAll };
