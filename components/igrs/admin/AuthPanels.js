@@ -45,20 +45,20 @@ export function PasswordInput({ value, onChange, placeholder, autoComplete, id, 
   );
 }
 
-/** 0–4 score for the strength bar. Mirrors the server rule (8+, letters and digits). */
-function strength(password) {
+/** 0–4 score for the strength bar. Mirrors the server rule (min length, letters and digits). */
+function strength(password, min = 8) {
   let score = 0;
-  if (password.length >= 8) score += 1;
+  if (password.length >= min) score += 1;
   if (/[A-Za-z]/.test(password) && /\d/.test(password)) score += 1;
-  if (password.length >= 12) score += 1;
+  if (password.length >= Math.max(12, min + 2)) score += 1;
   if (/[^A-Za-z0-9]/.test(password) && /[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
   return score;
 }
 const STRENGTH = ['Too short', 'Weak', 'Fair', 'Good', 'Strong'];
 
-export function StrengthMeter({ password }) {
+export function StrengthMeter({ password, min = 8 }) {
   if (!password) return null;
-  const score = strength(password);
+  const score = strength(password, min);
   return (
     <div className={`pw-meter is-${score}`} aria-live="polite">
       <div className="pw-meter-bar">
@@ -66,7 +66,7 @@ export function StrengthMeter({ password }) {
           <span key={n} className={n <= score ? 'is-on' : ''} />
         ))}
       </div>
-      <small>{STRENGTH[score]} · at least 8 characters with letters and numbers</small>
+      <small>{STRENGTH[score]} · at least {min} characters with letters and numbers</small>
     </div>
   );
 }
@@ -295,7 +295,22 @@ export function AdminLogin({ onSuccess, notice }) {
 
 /* ----------------------------- Forgot password ---------------------------- */
 
-function ForgotPassword({ onDone }) {
+const IGRS_RESET = {
+  hint: igrsRecoveryHint,
+  request: requestIgrsOtp,
+  reset: resetIgrsPassword,
+  title: 'Reset Committee Password',
+  min: 8,
+  idPrefix: 'igrs',
+};
+
+/**
+ * The two-step reset screen. `config` swaps in another login's actions and
+ * wording (the CMS admin uses it from /login); it defaults to the committee's.
+ * `onDone(message, result)` is called on success, or with '' to go back.
+ */
+export function ForgotPassword({ onDone, config = IGRS_RESET }) {
+  const { hint, request, reset: resetAction, title, min, idPrefix } = { ...IGRS_RESET, ...config };
   const [step, setStep] = useState('send'); // send → verify
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -308,13 +323,13 @@ function ForgotPassword({ onDone }) {
 
   useEffect(() => {
     let live = true;
-    igrsRecoveryHint()
+    hint()
       .then((hint) => live && setEmail(hint.email))
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, []);
+  }, [hint]);
 
   // Resend countdown.
   useEffect(() => {
@@ -327,7 +342,7 @@ function ForgotPassword({ onDone }) {
     setBusy(true);
     setError('');
     setInfo('');
-    const result = await requestIgrsOtp().catch(() => ({ ok: false, error: 'Could not reach the server.' }));
+    const result = await request().catch(() => ({ ok: false, error: 'Could not reach the server.' }));
     setBusy(false);
     if (result.waitSeconds) setWait(result.waitSeconds);
     if (!result.ok) {
@@ -348,7 +363,7 @@ function ForgotPassword({ onDone }) {
     }
     setBusy(true);
     setError('');
-    const result = await resetIgrsPassword(code, next, confirm).catch(() => ({
+    const result = await resetAction(code, next, confirm).catch(() => ({
       ok: false,
       error: 'Could not reach the server.',
     }));
@@ -357,13 +372,13 @@ function ForgotPassword({ onDone }) {
       setError(result.error);
       return;
     }
-    onDone('Password changed. Sign in with your new password.');
+    onDone('Password changed. Sign in with your new password.', result);
   };
 
   return (
     <AuthFrame
       icon="bi-shield-lock"
-      title="Reset Committee Password"
+      title={title}
       subtitle="A one-time code is sent to the college's official email address."
     >
       <ol className="reset-steps" aria-label="Progress">
@@ -417,15 +432,15 @@ function ForgotPassword({ onDone }) {
             </div>
           </Form.Group>
 
-          <Form.Group className="mb-3" controlId="igrs-new-password">
+          <Form.Group className="mb-3" controlId={`${idPrefix}-new-password`}>
             <Form.Label>New password</Form.Label>
-            <PasswordInput id="igrs-new-password" value={next} onChange={setNext} placeholder="New password" autoComplete="new-password" />
-            <StrengthMeter password={next} />
+            <PasswordInput id={`${idPrefix}-new-password`} value={next} onChange={setNext} placeholder="New password" autoComplete="new-password" />
+            <StrengthMeter password={next} min={min} />
           </Form.Group>
 
-          <Form.Group className="mb-4" controlId="igrs-confirm-password">
+          <Form.Group className="mb-4" controlId={`${idPrefix}-confirm-password`}>
             <Form.Label>Confirm new password</Form.Label>
-            <PasswordInput id="igrs-confirm-password" value={confirm} onChange={setConfirm} placeholder="Type it again" autoComplete="new-password" />
+            <PasswordInput id={`${idPrefix}-confirm-password`} value={confirm} onChange={setConfirm} placeholder="Type it again" autoComplete="new-password" />
             {confirm && next !== confirm && <Form.Text className="text-danger">The passwords do not match yet.</Form.Text>}
           </Form.Group>
 

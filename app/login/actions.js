@@ -5,6 +5,16 @@ import { redirect } from 'next/navigation';
 
 import { checkCredentials, endSession, isAdminConfigured, startSession } from '@/lib/server/auth';
 import { checkAttempts, clearAttempts, recordFailure } from '@/lib/server/throttle';
+import {
+  adminPasswordProblem,
+  adminRecoveryEmail,
+  issueAdminOtp,
+  maskedAdminRecoveryEmail,
+  resetAdminWithOtp,
+  withdrawAdminOtp,
+} from '@/lib/server/admin-reset';
+import { sendResetCode } from '@/lib/server/igrs-mail';
+import { mailEnabled } from '@/lib/server/mail';
 
 /** Best-effort client identity for throttling, behind Railway's proxy. */
 async function clientKey() {
@@ -65,4 +75,71 @@ export async function signIn(_previousState, formData) {
 export async function signOut() {
   await endSession();
   redirect('/login');
+}
+
+/* ----------------------------- Forgot password ---------------------------- */
+
+const tooMany = (minutes) =>
+  `Too many attempts. Please try again in about ${minutes} minute${minutes === 1 ? '' : 's'}.`;
+
+/** Where the reset code goes, masked, for the forgot-password screen. */
+export async function adminRecoveryHint() {
+  return { email: maskedAdminRecoveryEmail() };
+}
+
+/** Forgot password, step 1: mail a one-time code to the college inbox. */
+export async function requestAdminOtp() {
+  const key = `admin-otp:${await clientKey()}`;
+  const gate = checkAttempts(key);
+  if (!gate.allowed) return { ok: false, error: tooMany(gate.retryAfterMinutes) };
+  recordFailure(key);
+
+  if (!mailEnabled()) {
+    return { ok: false, error: 'Email is not configured on the server, so a code cannot be sent.' };
+  }
+
+  try {
+    const result = await issueAdminOtp();
+    if (result.waitSeconds) {
+      return {
+        ok: false,
+        waitSeconds: result.waitSeconds,
+        error: `Please wait ${result.waitSeconds} seconds before asking for another code.`,
+      };
+    }
+    const sent = await sendResetCode(adminRecoveryEmail(), result.code, 'admin');
+    if (!sent) {
+      await withdrawAdminOtp().catch(() => {});
+      return { ok: false, error: 'The code could not be emailed right now. Please try again.' };
+    }
+    return { ok: true, email: maskedAdminRecoveryEmail(), resendIn: 60 };
+  } catch (error) {
+    console.error('[login] otp failed:', error);
+    return { ok: false, error: 'Could not start the reset right now. Please try again.' };
+  }
+}
+
+/** Forgot password, step 2: code + new password. */
+export async function resetAdminPassword(code, nextPassword, confirm) {
+  const key = `admin-reset:${await clientKey()}`;
+  const gate = checkAttempts(key);
+  if (!gate.allowed) return { ok: false, error: tooMany(gate.retryAfterMinutes) };
+
+  const problem = adminPasswordProblem(nextPassword, confirm);
+  if (problem) return { ok: false, error: problem };
+
+  recordFailure(key);
+  try {
+    const username = await resetAdminWithOtp(code, nextPassword);
+    clearAttempts(key);
+    await endSession();
+    return { ok: true, username };
+  } catch (error) {
+    const message = String(error?.message || '');
+    if (message.startsWith('[supabase]') || !message) {
+      console.error('[login] reset failed:', error);
+      return { ok: false, error: 'Could not reset the password right now. Please try again.' };
+    }
+    return { ok: false, error: message };
+  }
 }

@@ -4,7 +4,18 @@ import React, { useActionState, useState } from 'react';
 import { Container, Form, Button, Alert, Spinner } from 'react-bootstrap';
 import Link from 'next/link';
 
-import { signIn } from './actions';
+import { ForgotPassword } from '@/components/igrs/admin/AuthPanels';
+
+import { adminRecoveryHint, requestAdminOtp, resetAdminPassword, signIn } from './actions';
+
+const ADMIN_RESET = {
+  hint: adminRecoveryHint,
+  request: requestAdminOtp,
+  reset: resetAdminPassword,
+  title: 'Reset Admin Password',
+  min: 10,
+  idPrefix: 'admin',
+};
 
 const NOTICES = [
   {
@@ -24,6 +35,28 @@ const NOTICES = [
 export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [state, formAction, pending] = useActionState(signIn, null);
+  const [mode, setMode] = useState('login'); // login | forgot
+  const [flash, setFlash] = useState('');
+
+  if (mode === 'forgot') {
+    return (
+      <div className="auth-wrap">
+        <Container>
+          <ForgotPassword
+            config={ADMIN_RESET}
+            onDone={(message, result) => {
+              setMode('login');
+              setFlash(
+                message && result?.username
+                  ? `${message} Your admin ID is “${result.username}”.`
+                  : message || '',
+              );
+            }}
+          />
+        </Container>
+      </div>
+    );
+  }
 
   return (
     <div className="auth-wrap">
@@ -45,6 +78,13 @@ export default function AdminLoginPage() {
                 disciplinary or legal action.
               </span>
             </Alert>
+
+            {flash && !state?.error && (
+              <Alert variant="success" role="status" className="d-flex align-items-start gap-3 border-0 small mb-4">
+                <i className="bi bi-check-circle-fill fs-5 lh-1 mt-1" aria-hidden="true" />
+                <span>{flash}</span>
+              </Alert>
+            )}
 
             {state?.error && (
               <Alert variant="danger" role="alert" className="d-flex align-items-start gap-3 border-0 small mb-4">
@@ -98,14 +138,15 @@ export default function AdminLoginPage() {
                   label="Keep me signed in"
                   className="mb-0"
                 />
-                <Link
-                  href="/contact"
-                  className="text-decoration-none small"
+                <button
+                  type="button"
+                  className="link-button small text-decoration-none"
                   style={{ color: 'var(--gold-700)' }}
+                  onClick={() => setMode('forgot')}
                 >
                   <i className="bi bi-question-circle me-1" aria-hidden="true" />
                   Forgot Password?
-                </Link>
+                </button>
               </div>
 
               <Button
