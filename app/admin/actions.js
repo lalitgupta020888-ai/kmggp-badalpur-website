@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 
-import { requireAdmin, setCredentials, checkCredentials, getSession } from '@/lib/server/auth';
+import { requireAdmin, setCredentials, checkCredentials, getSession, startSession } from '@/lib/server/auth';
 import { COLLECTIONS } from '@/lib/server/content';
 import { deleteMedia, saveUpload, updateMedia } from '@/lib/server/media';
 import { resetCollection, writeCollection, newId } from '@/lib/server/store';
@@ -233,7 +233,10 @@ export async function changePassword(_previous, formData) {
     }
 
     await setCredentials(session.username, next);
-    return ok('Password changed. It applies the next time you sign in.');
+    // The new password ends every older session, this one included; issue a
+    // fresh one so the person who changed it stays signed in here.
+    await startSession(session.username);
+    return ok('Password changed. Every other device has been signed out.');
   });
 }
 
