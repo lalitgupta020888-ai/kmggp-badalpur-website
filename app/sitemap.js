@@ -54,8 +54,11 @@ const PAGES = [
   '/accessibility',
 ];
 
+// No lastModified: this file cannot know when a page's content last changed,
+// and stamping every URL with the request time teaches Google to distrust the
+// sitemap's dates and crawl it less (pages sit in "Discovered – currently not
+// indexed").
 export default async function sitemap() {
-  const now = new Date();
   // A failed read leaves that group out rather than failing the whole sitemap.
   const [departments, sections, albums] = await Promise.all([
     getDepartments().catch(() => []),
@@ -65,7 +68,6 @@ export default async function sitemap() {
 
   const entries = PAGES.map((path) => ({
     url: `${SITE_URL}${path}`,
-    lastModified: now,
     changeFrequency: path === '' || path === '/notices' ? 'daily' : 'weekly',
     priority: path === '' ? 1 : 0.7,
   }));
@@ -77,8 +79,7 @@ export default async function sitemap() {
     for (const { path } of deptNav(department)) {
       entries.push({
         url: `${SITE_URL}/department/${department.slug}${path}`,
-        lastModified: now,
-        changeFrequency: 'weekly',
+            changeFrequency: 'weekly',
         priority: 0.6,
       });
     }
@@ -91,7 +92,7 @@ export default async function sitemap() {
   ];
   for (const path of more) {
     if (path.endsWith('/undefined') || path.endsWith('/')) continue;
-    entries.push({ url: `${SITE_URL}${path}`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 });
+    entries.push({ url: `${SITE_URL}${path}`, changeFrequency: 'monthly', priority: 0.5 });
   }
 
   return entries;
