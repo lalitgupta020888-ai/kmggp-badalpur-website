@@ -16,6 +16,7 @@ import {
   fetchGrievances,
   saveGrievanceUpdate,
 } from '@/app/igrs/admin/actions';
+import { csvCell } from '@/lib/csv';
 import { PasswordInput, StrengthMeter } from './AuthPanels';
 
 const PAGE_SIZE = 12;
@@ -42,7 +43,6 @@ function ageInDays(iso) {
 /* ----------------------------------- CSV ---------------------------------- */
 
 function toCsv(list, options) {
-  const quote = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const header = ['Reference', 'Type', 'Status', 'Submitted', 'Last updated', 'Name', 'Identity', 'Mobile', 'Email', 'Category', 'Subject', 'Description', 'Remarks'];
   const rows = list.map((g) => {
     const identity = identityRows(g, options)
@@ -63,10 +63,10 @@ function toCsv(list, options) {
       g.subject,
       g.description,
       g.remarks,
-    ].map(quote).join(',');
+    ].map(csvCell).join(',');
   });
   // BOM so Excel opens Hindi names and the ₹ sign correctly.
-  return '﻿' + [header.map(quote).join(','), ...rows].join('\r\n');
+  return '﻿' + [header.map(csvCell).join(','), ...rows].join('\r\n');
 }
 
 function download(name, text) {

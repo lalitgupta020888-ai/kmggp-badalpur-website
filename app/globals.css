@@ -7371,9 +7371,9 @@ html[data-a11y-cursor] button {
 
 .otp-boxes {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  max-width: 360px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 420px;
 }
 .otp-boxes input {
   width: 100%;

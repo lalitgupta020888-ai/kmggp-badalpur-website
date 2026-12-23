@@ -1,6 +1,6 @@
 'use server';
 
-import { clean, guardForm, receiptAllowed } from '@/lib/server/form-guard';
+import { clean, guardForm, officeMailAllowed, receiptAllowed } from '@/lib/server/form-guard';
 import { institutionInbox, isEmail, nowIST, renderEmail, sendMail, siteUrl, submissionRef } from '@/lib/server/mail';
 
 const COURSES = {
@@ -31,6 +31,10 @@ export async function sendAdmissionEnquiry(data) {
   if (!name || !course || !class10) return { error: 'Please fill in every required field.' };
   if (!/^[6-9][0-9]{9}$/.test(mobile)) return { error: 'Please enter a valid 10-digit mobile number.' };
   if (!isEmail(email)) return { error: 'Please enter a valid email address.' };
+
+  if (!(await officeMailAllowed())) {
+    return { error: 'The form cannot take more enquiries today. Please call or email the institute office instead.' };
+  }
 
   const rows = [
     ['Name', name],

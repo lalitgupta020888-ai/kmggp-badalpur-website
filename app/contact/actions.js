@@ -1,6 +1,6 @@
 'use server';
 
-import { clean, guardForm } from '@/lib/server/form-guard';
+import { clean, guardForm, officeMailAllowed } from '@/lib/server/form-guard';
 import { institutionInbox, isEmail, nowIST, renderEmail, sendMail, submissionRef } from '@/lib/server/mail';
 
 /**
@@ -23,6 +23,10 @@ export async function sendContactMessage(data) {
   if (!name || !subject || !message) return { error: 'Please fill in every required field.' };
   if (!isEmail(email)) return { error: 'Please enter a valid email address.' };
   if (mobile && !/^[6-9]\d{9}$/.test(mobile)) return { error: 'Please enter a valid 10-digit mobile number, or leave it blank.' };
+
+  if (!(await officeMailAllowed())) {
+    return { error: 'The form cannot take more messages today. Please call or email the institute office instead.' };
+  }
 
   const ref = submissionRef('MSG');
   const { html, text } = renderEmail({

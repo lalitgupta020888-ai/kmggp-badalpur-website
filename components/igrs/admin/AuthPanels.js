@@ -71,15 +71,18 @@ export function StrengthMeter({ password, min = 8 }) {
   );
 }
 
-/** Six single-digit boxes that behave as one field (typing, backspace, paste). */
+/** Digits in a reset code; must match CODE_DIGITS in lib/server/otp.js. */
+const CODE_DIGITS = 8;
+
+/** Single-digit boxes that behave as one field (typing, backspace, paste). */
 function OtpInput({ value, onChange, disabled }) {
   const refs = useRef([]);
-  const digits = Array.from({ length: 6 }, (_, i) => value[i] || '');
+  const digits = Array.from({ length: CODE_DIGITS }, (_, i) => value[i] || '');
 
   const setAt = (index, digit) => {
     const next = digits.slice();
     next[index] = digit;
-    onChange(next.join('').slice(0, 6));
+    onChange(next.join('').slice(0, CODE_DIGITS));
   };
 
   const onKey = (index, event) => {
@@ -89,7 +92,7 @@ function OtpInput({ value, onChange, disabled }) {
       event.preventDefault();
     }
     if (event.key === 'ArrowLeft' && index > 0) refs.current[index - 1]?.focus();
-    if (event.key === 'ArrowRight' && index < 5) refs.current[index + 1]?.focus();
+    if (event.key === 'ArrowRight' && index < CODE_DIGITS - 1) refs.current[index + 1]?.focus();
   };
 
   const onInput = (index, raw) => {
@@ -97,18 +100,18 @@ function OtpInput({ value, onChange, disabled }) {
     if (!clean) return setAt(index, '');
     if (clean.length > 1) {
       // Pasted or autofilled the whole code.
-      const merged = (digits.slice(0, index).join('') + clean).slice(0, 6);
+      const merged = (digits.slice(0, index).join('') + clean).slice(0, CODE_DIGITS);
       onChange(merged);
-      refs.current[Math.min(merged.length, 5)]?.focus();
+      refs.current[Math.min(merged.length, CODE_DIGITS - 1)]?.focus();
       return undefined;
     }
     setAt(index, clean);
-    if (index < 5) refs.current[index + 1]?.focus();
+    if (index < CODE_DIGITS - 1) refs.current[index + 1]?.focus();
     return undefined;
   };
 
   return (
-    <div className="otp-boxes" role="group" aria-label="6-digit code">
+    <div className="otp-boxes" role="group" aria-label={`${CODE_DIGITS}-digit code`}>
       {digits.map((digit, i) => (
         <input
           key={i}
@@ -118,7 +121,7 @@ function OtpInput({ value, onChange, disabled }) {
           type="text"
           inputMode="numeric"
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
-          maxLength={6}
+          maxLength={CODE_DIGITS}
           value={digit}
           disabled={disabled}
           aria-label={`Digit ${i + 1}`}
@@ -352,13 +355,13 @@ export function ForgotPassword({ onDone, config = IGRS_RESET }) {
     setStep('verify');
     setCode('');
     setWait(result.resendIn || 60);
-    setInfo(`A 6-digit code has been sent to ${result.email}. It is valid for 10 minutes.`);
+    setInfo(`A ${CODE_DIGITS}-digit code has been sent to ${result.email}. It is valid for 10 minutes.`);
   };
 
   const reset = async (event) => {
     event.preventDefault();
-    if (code.length !== 6) {
-      setError('Enter all 6 digits of the code.');
+    if (code.length !== CODE_DIGITS) {
+      setError(`Enter all ${CODE_DIGITS} digits of the code.`);
       return;
     }
     setBusy(true);

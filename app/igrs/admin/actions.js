@@ -36,7 +36,7 @@ export async function verifyIgrsLogin(username, password, remember = false) {
   try {
     const result = await checkIgrsLogin(username, password);
     if (!result.configured && !result.ok) {
-      return { ok: false, error: 'The committee login has not been set up yet. Please contact the website administrator.' };
+      return { ok: false, error: 'The committee password has not been set yet. Use “Forgot password” to set it with a code sent to the college email.' };
     }
     if (!result.ok) return { ok: false, error: 'Incorrect user ID or password. Please try again.' };
     await clear(key);
