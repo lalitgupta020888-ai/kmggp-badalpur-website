@@ -56,13 +56,10 @@ export const config = {
   matcher: [
     {
       // Pages only: not API routes, build assets, uploaded media, letters,
-      // or the text files crawlers read.
+      // or the text files crawlers read. Prefetches are included: a browser
+      // can show a prefetched page as it is, so it needs its policy too.
       source:
         '/((?!api/|_next/static|_next/image|media/|igrs/letter/|favicon.ico|robots.txt|sitemap.xml).*)',
-      missing: [
-        { type: 'header', key: 'next-router-prefetch' },
-        { type: 'header', key: 'purpose', value: 'prefetch' },
-      ],
     },
   ],
 };

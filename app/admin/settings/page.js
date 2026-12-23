@@ -1,5 +1,6 @@
+import AccountsList from '@/components/admin/sections/AccountsList';
 import PasswordForm from '@/components/admin/sections/PasswordForm';
-import { getSession } from '@/lib/server/auth';
+import { getSession, listAdminAccounts } from '@/lib/server/auth';
 import { DATA_DIR } from '@/lib/server/paths';
 import { supabaseEnabled } from '@/lib/server/supabase';
 
@@ -7,6 +8,10 @@ export const metadata = { title: 'Settings' };
 
 export default async function AdminSettingsPage() {
   const session = await getSession();
+  // The layout redirects signed-out visitors, but this page also runs by itself.
+  if (!session) return null;
+  const accounts = await listAdminAccounts();
+  const isMain = accounts.some((a) => a.main && a.username.toLowerCase() === session.username.toLowerCase());
 
   // A relative path means the content is sitting on ordinary container disk,
   // which a redeploy wipes. Worth saying plainly rather than discovering later.
@@ -21,11 +26,24 @@ export default async function AdminSettingsPage() {
           <i className="bi bi-person-badge-fill head-icon" aria-hidden="true" />
           <div>
             <h2>Your sign-in</h2>
-            <p>Signed in as {session?.username}</p>
+            <p>Signed in as {session.username}</p>
           </div>
         </div>
         <div className="admin-card-body">
           <PasswordForm />
+        </div>
+      </div>
+
+      <div className="admin-card">
+        <div className="admin-card-head">
+          <i className="bi bi-people-fill head-icon" aria-hidden="true" />
+          <div>
+            <h2>Admin accounts</h2>
+            <p>Everyone who can sign in here. Each account can change the whole website.</p>
+          </div>
+        </div>
+        <div className="admin-card-body">
+          <AccountsList accounts={accounts} canRemove={isMain} />
         </div>
       </div>
 

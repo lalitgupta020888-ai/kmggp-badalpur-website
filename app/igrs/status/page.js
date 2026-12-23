@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { Row, Col, Form, Button, Alert } from 'react-bootstrap';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -50,34 +50,28 @@ function StatusTrack({ status }) {
 }
 
 function StatusLookup() {
-  // A receipt links here as /igrs/status?ref=GR… — that number is looked up
-  // straight away, so the visitor sees the case without retyping it.
+  // A receipt links here as /igrs/status?ref=GR… — the number is filled in,
+  // and the visitor adds the last four digits of their mobile number.
   const searchParams = useSearchParams();
   const preset = searchParams.get('ref') || '';
 
   const [refInput, setRefInput] = useState(preset);
+  const [digits, setDigits] = useState('');
   const [lookup, setLookup] = useState({ state: 'idle' });
 
   // Lookups go to the server, which returns only the case's status fields.
-  const runLookup = async (ref) => {
-    const target = String(ref || '').replace(/\s+/g, '').toUpperCase();
-    if (!target) return setLookup({ state: 'idle' });
+  const runLookup = async () => {
     setLookup({ state: 'loading' });
-    const result = await lookupGrievance(target).catch(() => ({ error: true }));
+    const result = await lookupGrievance(refInput, digits).catch(() => ({ error: true }));
     if (result.error) {
       return setLookup({ state: 'error', message: typeof result.error === 'string' ? result.error : '' });
     }
     setLookup(result.grievance ? { state: 'found', g: result.grievance } : { state: 'missing' });
   };
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- a receipt link carries ?ref=
-    if (preset) runLookup(preset);
-  }, [preset]);
-
   const handleSubmit = (event) => {
     event.preventDefault();
-    runLookup(refInput);
+    runLookup();
   };
 
   const g = lookup.g || null;
@@ -92,7 +86,7 @@ function StatusLookup() {
           </div>
           <div className="panel-body">
             <Form className="premium-form" onSubmit={handleSubmit}>
-              <Form.Group className="mb-4">
+              <Form.Group className="mb-4" controlId="igrs-ref">
                 <Form.Label>
                   Reference Number <span className="text-gold">*</span>
                 </Form.Label>
@@ -114,9 +108,32 @@ function StatusLookup() {
                 </Form.Text>
               </Form.Group>
 
-              <Button type="submit" className="btn-gold w-100 justify-content-center">
+              <Form.Group className="mb-4" controlId="igrs-phone-digits">
+                <Form.Label>
+                  Last 4 Digits of Mobile Number <span className="text-gold">*</span>
+                </Form.Label>
+                <div className="input-icon">
+                  <i className="bi bi-phone" aria-hidden="true" />
+                  <Form.Control
+                    type="text"
+                    inputMode="numeric"
+                    value={digits}
+                    onChange={(e) => setDigits(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="e.g. 4321"
+                    pattern="\d{4}"
+                    title="Enter 4 digits"
+                    autoComplete="off"
+                    required
+                  />
+                </div>
+                <Form.Text className="text-muted">
+                  From the mobile number you gave in the grievance form. This keeps your case private.
+                </Form.Text>
+              </Form.Group>
+
+              <Button type="submit" className="btn-gold w-100 justify-content-center" disabled={lookup.state === 'loading'}>
                 <i className="bi bi-search" aria-hidden="true" />
-                Check Status
+                {lookup.state === 'loading' ? 'Checking…' : 'Check Status'}
               </Button>
             </Form>
 
@@ -130,8 +147,8 @@ function StatusLookup() {
               <Alert variant="danger" role="alert" className="d-flex align-items-start gap-3 border-0 mt-4 small">
                 <i className="bi bi-exclamation-circle-fill fs-5 lh-1" aria-hidden="true" />
                 <span>
-                  No grievance found with that reference number. Please check it and try again — the
-                  number is case-insensitive but must be entered in full.
+                  No grievance matches these details. Please check the full reference number and the
+                  last 4 digits of the mobile number given in the grievance form.
                 </span>
               </Alert>
             )}
@@ -213,10 +230,10 @@ function StatusLookup() {
                                 <span className="when">{formatDate(h.at)}</span>
                               </div>
                               {h.remarks && <p>{h.remarks}</p>}
-                              {h.letter?.file && (
+                              {h.letter?.url && (
                                 <a
                                   className="letter-link"
-                                  href={`/igrs/letter/${h.letter.file}`}
+                                  href={h.letter.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                 >
@@ -289,7 +306,7 @@ export default function GrievanceStatusPage() {
       icon="bi-search"
       title="Check Grievance Status"
       crumb="Check Status"
-      subtitle="Track any grievance — student, parent or employee — using the reference number issued at the time of submission."
+      subtitle="Track any grievance — student, parent or employee — using the reference number issued at the time of submission and the last 4 digits of your mobile number."
     >
       <Suspense
         fallback={

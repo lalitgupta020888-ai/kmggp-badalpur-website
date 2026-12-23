@@ -1,38 +1,41 @@
 import { lookupAllowed } from '@/lib/server/form-guard';
-import { findGrievancePublic } from '@/lib/server/igrs';
-import { letterRef, readLetter } from '@/lib/server/igrs-letters';
+import { findLetter } from '@/lib/server/igrs';
+import { getIgrsSession } from '@/lib/server/igrs-auth';
+import { letterKeyValid, letterRef, readLetter } from '@/lib/server/igrs-letters';
 
 /**
  * Serves a committee letter from the private bucket.
  *
- * The file name carries the grievance's reference number, and the letter is
- * served only if that grievance's history actually lists this file — so a
- * letter is reachable exactly by those who can already open the case on the
- * status page, and by nobody guessing names.
+ * It opens for the signed-in committee, or with the signed key the status page
+ * puts in its links (valid for an hour). The file name alone is not enough.
+ * The grievance's history must also list the file.
  */
 export const dynamic = 'force-dynamic';
 
-export async function GET(_request, { params }) {
+export async function GET(request, { params }) {
   const { file } = await params;
   const ref = letterRef(file);
   if (!ref) return new Response('Not found', { status: 404 });
 
-  // Shares the status page's per-IP allowance, so letters cannot be used to
-  // guess reference numbers either.
+  const key = new URL(request.url).searchParams.get('key');
+  if (!letterKeyValid(file, key) && !(await getIgrsSession())) {
+    return new Response('This link has expired. Check the grievance status again to open the letter.', { status: 403 });
+  }
+
+  // Shares the status page's per-IP allowance.
   const gate = await lookupAllowed();
   if (!gate.allowed) {
     return new Response('Too many requests', { status: 429, headers: { 'Retry-After': String(gate.retryAfterSeconds) } });
   }
 
   try {
-    const grievance = await findGrievancePublic(ref);
-    const entry = grievance?.history?.find((h) => h.letter?.file === file);
-    if (!entry) return new Response('Not found', { status: 404 });
+    const letter = await findLetter(ref, file);
+    if (!letter) return new Response('Not found', { status: 404 });
 
     const bytes = await readLetter(file);
     if (!bytes) return new Response('Not found', { status: 404 });
 
-    const name = String(entry.letter.name || 'letter.pdf').replace(/["\\\r\n]/g, '');
+    const name = String(letter.name || 'letter.pdf').replace(/["\\\r\n]/g, '');
     return new Response(bytes, {
       headers: {
         'Content-Type': 'application/pdf',

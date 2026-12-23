@@ -478,7 +478,7 @@ export default function GrievanceForm({ type, heading, icon, options = {} }) {
         <div className="side-cta mt-4">
           <i className="bi bi-search side-cta-icon" aria-hidden="true" />
           <h4 className="h6">Already Submitted?</h4>
-          <p>Track an existing grievance using its reference number.</p>
+          <p>Track an existing grievance using its reference number and the last 4 digits of your mobile number.</p>
           <Link href="/igrs/status" className="btn-gold btn-sm">
             Check Status
             <i className="bi bi-arrow-right" aria-hidden="true" />

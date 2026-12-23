@@ -2,7 +2,15 @@
 
 import { revalidatePath } from 'next/cache';
 
-import { requireAdmin, setCredentials, checkCredentials, getSession, startSession } from '@/lib/server/auth';
+import {
+  checkCredentials,
+  getSession,
+  mainAdminUsername,
+  removeAdminAccount,
+  requireAdmin,
+  setCredentials,
+  startSession,
+} from '@/lib/server/auth';
 import { COLLECTIONS } from '@/lib/server/content';
 import { deleteMedia, saveUpload, updateMedia } from '@/lib/server/media';
 import { resetCollection, writeCollection, newId } from '@/lib/server/store';
@@ -237,6 +245,20 @@ export async function changePassword(_previous, formData) {
     // fresh one so the person who changed it stays signed in here.
     await startSession(session.username);
     return ok('Password changed. Every other device has been signed out.');
+  });
+}
+
+/** Delete an extra admin account. Only the main admin may do this. */
+export async function removeAccount(username) {
+  return guarded(async () => {
+    const session = await getSession();
+    if (session?.username.toLowerCase() !== (await mainAdminUsername()).toLowerCase()) {
+      return fail('Only the main admin can remove accounts.');
+    }
+    const name = s.text(username, 120);
+    await removeAdminAccount(name);
+    revalidatePath('/admin/settings');
+    return ok(`Removed ${name}. That account can no longer sign in.`);
   });
 }
 

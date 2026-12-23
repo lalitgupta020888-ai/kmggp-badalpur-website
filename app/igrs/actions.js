@@ -1,7 +1,8 @@
 'use server';
 
-import { guardForm, lookupAllowed } from '@/lib/server/form-guard';
-import { createGrievance, findGrievancePublic } from '@/lib/server/igrs';
+import { clearCaseLookups, guardForm, lookupAllowed, lookupAllowedForCase } from '@/lib/server/form-guard';
+import { cleanRef, createGrievance, findGrievancePublic } from '@/lib/server/igrs';
+import { letterUrl } from '@/lib/server/igrs-letters';
 import { notifyNewGrievance } from '@/lib/server/igrs-mail';
 
 /** Hide raw database errors from visitors; keep validation messages. */
@@ -30,14 +31,30 @@ export async function submitGrievance(type, data) {
   }
 }
 
-/** Public: look up a grievance's status by reference number. */
-export async function lookupGrievance(refNumber) {
+/** Public: a grievance's status, by reference number and last 4 mobile digits. */
+export async function lookupGrievance(refNumber, phoneDigits) {
   const gate = await lookupAllowed();
   if (!gate.allowed) {
     return { error: `Too many look-ups from your connection. Please try again in about ${gate.retryAfterMinutes} minutes.` };
   }
   try {
-    return { grievance: await findGrievancePublic(refNumber) };
+    const ref = cleanRef(refNumber);
+    const digits = String(phoneDigits || '').trim();
+    if (!ref || !/^\d{4}$/.test(digits)) return { grievance: null };
+
+    // Counted for made-up numbers too, so the limit does not reveal real ones.
+    if (!(await lookupAllowedForCase(ref))) {
+      return { error: 'Too many attempts for this reference number. Please try again tomorrow, or contact the institute office.' };
+    }
+    const grievance = await findGrievancePublic(ref, digits);
+    if (!grievance) return { grievance: null };
+
+    await clearCaseLookups(ref);
+    // Letters open through signed links, handed out only to whoever got here.
+    grievance.history = grievance.history.map((h) =>
+      h.letter?.file ? { ...h, letter: { name: h.letter.name, url: letterUrl(h.letter.file) } } : h,
+    );
+    return { grievance };
   } catch (error) {
     console.error('[igrs] lookup failed:', error);
     return { error: 'Could not check the status right now. Please try again.' };
