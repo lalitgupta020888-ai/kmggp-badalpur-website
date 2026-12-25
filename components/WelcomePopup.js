@@ -141,14 +141,14 @@ export default function WelcomePopup({ popup, galleryAlbum }) {
 
         {hasImage && (
           <div className="welcome-pop-figure">
-            {/* Posters are uploaded at any size, so the width and height only
-                hold a place until the file loads; the CSS then follows the
+            {/* Posters are uploaded at any size, so this usual 5:3 shape only
+                holds a place until the file loads; the CSS then follows the
                 poster's own shape. A poster on another site is shown as it is. */}
             <Image
               key={images[current]}
               src={images[current]}
-              width={1080}
-              height={1350}
+              width={1200}
+              height={720}
               sizes={images.length > 1 ? '(max-width: 996px) 100vw, 960px' : '(max-width: 596px) 100vw, 560px'}
               loading="eager"
               unoptimized={/^https?:\/\//i.test(images[current])}
