@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 
 import VideoModal from '@/components/VideoModal';
 import { alreadySeen, markSeen } from '@/lib/popup-frequency';
@@ -140,12 +141,17 @@ export default function WelcomePopup({ popup, galleryAlbum }) {
 
         {hasImage && (
           <div className="welcome-pop-figure">
-            {/* A plain img: the poster is admin-uploaded at an unknown size and
-                is shown once, so the optimiser earns nothing here. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            {/* Posters are uploaded at any size, so the width and height only
+                hold a place until the file loads; the CSS then follows the
+                poster's own shape. A poster on another site is shown as it is. */}
+            <Image
               key={images[current]}
               src={images[current]}
+              width={1080}
+              height={1350}
+              sizes={images.length > 1 ? '(max-width: 996px) 100vw, 960px' : '(max-width: 596px) 100vw, 560px'}
+              loading="eager"
+              unoptimized={/^https?:\/\//i.test(images[current])}
               alt={`${popup.title || 'Announcement'}${images.length > 1 ? ` — poster ${current + 1} of ${images.length}` : ''}`}
             />
             {images.length > 1 && (

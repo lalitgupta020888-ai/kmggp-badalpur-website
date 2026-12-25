@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { measurementId } from '@/lib/analytics';
 
 /**
  * A fresh Content-Security-Policy nonce for every page request.
@@ -19,6 +20,12 @@ import { NextResponse } from 'next/server';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
+// Where Google Analytics sends its counts; allowed only once an ID is set. Its
+// script needs no entry: 'strict-dynamic' admits what our own scripts load.
+const ANALYTICS_CONNECT = measurementId()
+  ? ' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com'
+  : '';
+
 function policy(nonce) {
   return [
     "default-src 'self'",
@@ -28,7 +35,7 @@ function policy(nonce) {
     "font-src 'self' data:",
     "media-src 'self' blob: https://*.supabase.co",
     "frame-src 'self' https://www.google.com https://maps.google.com https://*.google.com",
-    `connect-src 'self'${isDev ? ' ws: wss:' : ''}`,
+    `connect-src 'self'${ANALYTICS_CONNECT}${isDev ? ' ws: wss:' : ''}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

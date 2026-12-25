@@ -94,7 +94,6 @@ export default function GalleryMapBand({ images = [], location = {} }) {
                       fill
                       sizes="(max-width: 991px) 100vw, 45vw"
                       style={{ objectFit: 'cover' }}
-                      priority={position === 0}
                     />
                     <span className="gm-slide-caption">
                       <i className="bi bi-camera-fill me-2" aria-hidden="true" />

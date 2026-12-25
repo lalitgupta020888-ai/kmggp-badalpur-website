@@ -54,7 +54,8 @@ export default function HeroSlider({ slides = [] }) {
               sizes="100vw"
               className="hero-photo"
               style={{ objectFit: 'cover', objectPosition: slide.position ?? 'center' }}
-              priority={index === 0}
+              preload={index === 0}
+              fetchPriority={index === 0 ? 'high' : undefined}
             />
           ) : (
             <div className="hero-photo-pending" role="img" aria-label={slide.alt} />

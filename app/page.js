@@ -116,7 +116,6 @@ export default async function Home() {
                   width={1280}
                   height={556}
                   sizes="(max-width: 991px) 100vw, 58vw"
-                  priority
                 />
                 <figcaption>
                   <span className="welcome-figure-rule" />

@@ -10,7 +10,8 @@ export async function generateMetadata({ params }) {
   if (!album) return { title: 'Album not found' };
 
   return pageMeta(`/gallery/${slug}`, {
-    title: album.title,
+    // "Library" alone would repeat the title of the library's own page.
+    title: `${album.title} — Photo Gallery`,
     description: album.description || `Photos from ${album.title} at Km. Mayawati Government Girls Polytechnic, Badalpur.`,
   });
 }

@@ -3,7 +3,10 @@ import { getDepartments, deptNav } from '@/lib/server/departments';
 import { getSections } from '@/lib/server/sections';
 import { getAlbums } from '@/lib/server/content';
 
-/** The public pages, as the folders under app/ lay them out. */
+/**
+ * The public pages, as the folders under app/ lay them out. /igrs is left out:
+ * it only redirects to /igrs/student, and a sitemap should list final addresses.
+ */
 const PAGES = [
   '',
   '/about',
@@ -45,7 +48,6 @@ const PAGES = [
   '/employee',
   '/employee/pay-calculator',
   '/employee/it-calculator',
-  '/igrs',
   '/igrs/student',
   '/igrs/parent',
   '/igrs/employee',

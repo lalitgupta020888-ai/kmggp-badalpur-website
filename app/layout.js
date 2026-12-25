@@ -1,5 +1,7 @@
 import { Playfair_Display, Inter } from 'next/font/google';
 import SiteFrame from '@/components/SiteFrame';
+import Analytics from '@/components/Analytics';
+import { measurementId } from '@/lib/analytics';
 import { getFeaturedVideoAlbum } from '@/lib/server/content';
 import { getSections } from '@/lib/server/sections';
 import { SITE_URL } from '@/lib/site-url';
@@ -20,17 +22,21 @@ const body = Inter({
   display: 'swap',
 });
 
-const googleCodes = (process.env.GOOGLE_SITE_VERIFICATION || '')
-  .split(',')
-  .map((code) => code.trim())
-  .filter(Boolean);
+const codes = (value) => (value || '').split(',').map((code) => code.trim()).filter(Boolean);
+const googleCodes = codes(process.env.GOOGLE_SITE_VERIFICATION);
+const bingCodes = codes(process.env.BING_SITE_VERIFICATION);
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   // Google Search Console's "HTML tag" check reads this. Set the code it gives
   // as GOOGLE_SITE_VERIFICATION in Vercel — several codes (one per Search
   // Console property) separated by commas; each becomes its own tag.
-  ...(googleCodes.length ? { verification: { google: googleCodes } } : {}),
+  // Bing Webmaster Tools' "HTML Meta Tag" check works the same way, from
+  // BING_SITE_VERIFICATION.
+  verification: {
+    ...(googleCodes.length ? { google: googleCodes } : {}),
+    ...(bingCodes.length ? { other: { 'msvalidate.01': bingCodes } } : {}),
+  },
   // The full name leads the home page; elsewhere the short form follows the
   // page's own title, which keeps titles readable in search results.
   title: {
@@ -80,6 +86,7 @@ export default async function RootLayout({ children }) {
   const usesGalleryFilm = popupSection?.kind === 'Gallery film';
   const popup = popupSection?.enabled ? popupSection : null;
 
+  const analyticsId = measurementId();
   const institute = sections.institute;
   const chrome = {
     menus: sections['nav-menus'],
@@ -100,6 +107,7 @@ export default async function RootLayout({ children }) {
         >
           {children}
         </SiteFrame>
+        {analyticsId && <Analytics id={analyticsId} />}
       </body>
     </html>
   );
